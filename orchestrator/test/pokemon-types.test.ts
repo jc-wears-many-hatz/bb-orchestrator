@@ -273,3 +273,19 @@ test("with it on, a project's accent is its type's colour, and its lead's and th
   const css = sectionCss(e.agents().map((a) => ({ project: a.project, monType: e.accentType(a.project) })));
   assert.ok(css.some((l) => l.includes(`${ACCENT_VAR}:`)), "the sidebar section carries the token");
 });
+
+test("a project's section is also found by its lead's bb section, so a section named by hand is coloured too", () => {
+  const agents = [
+    { project: "esp", monType: "water", threadId: "thr_child", role: "thread" },
+    { project: "esp", monType: "water", threadId: "thr_lead", role: "lead" },
+  ];
+  const where: Record<string, string> = { thr_lead: "sec_escalated", thr_child: "sec_elsewhere" };
+  const out = sectionCss(agents, (id) => where[id]);
+  assert.ok(out.some((l) => l.includes(`[data-sidebar-section-id="sec_escalated"]`)), "the lead's section is matched by id");
+  assert.ok(!out.some((l) => l.includes("sec_elsewhere")), "the lead's section wins over a thread's");
+  assert.ok(out.some((l) => l.includes(`span[title="ESP"]`) || l.includes(`span[title="Esp"]`)), "the title match stays");
+  // no section known: byte for byte the title-only output
+  assert.deepEqual(sectionCss(agents, () => null), sectionCss(agents));
+  // an id that isn't a plain section id never reaches the stylesheet
+  assert.ok(!sectionCss(agents, () => 'x"] , * { }').some((l) => l.includes('x"]')));
+});

@@ -32,15 +32,30 @@ export function accentText(monType: string | null | undefined, otherwise?: strin
  * sectionTitle) gets a background tinted in the project's colour and bold text in that colour (the left bar was dropped).
  * With the pokemon setting on (2026-11-16) the colour is the project accent (its type's), also set as the
  * accent token on the section; with it off, exactly the hashed colour as before.
+ *
+ * 2026-12-03: a section the owner named by hand ("Escalated Support" for the slug esp, whose sectionTitle is "Esp") was
+ * never found by its title. `sectionOf` gives an agent's thread's bb section; the project's section is then also matched
+ * by its id, the lead's section first. Without it (or with no agent in a section) the output is exactly as before.
  */
-export function sectionCss(agents: Iterable<{ project: string | null; monType?: string | null }>): string[] {
+export function sectionCss(
+  agents: Iterable<{ project: string | null; monType?: string | null; threadId?: string; role?: string }>,
+  sectionOf?: (threadId: string) => string | null | undefined,
+): string[] {
   const types = new Map<string | null, string | null>([[null, null]]);
-  for (const a of agents) if (!types.get(a.project)) types.set(a.project, a.monType ?? null);
+  const ids = new Map<string | null, { id: string; lead: boolean }>();
+  for (const a of agents) {
+    if (!types.get(a.project)) types.set(a.project, a.monType ?? null);
+    const id = a.threadId && sectionOf?.(a.threadId);
+    const lead = a.role === "lead";
+    if (id && /^[\w-]+$/.test(id) && (!ids.has(a.project) || (lead && !ids.get(a.project)!.lead))) ids.set(a.project, { id, lead });
+  }
   return [...types].flatMap(([slug, monType]) => {
     const title = sectionTitle(slug).replace(/["\\]/g, "");
     const accent = slug ? accentTone(monType) : null;
     const c = css(accent ?? projectTone(slug));
-    const section = `[data-sidebar-section-id]:has(> [data-sidebar="group-label"] span[title="${title}"])`;
+    const byTitle = `[data-sidebar-section-id]:has(> [data-sidebar="group-label"] span[title="${title}"])`;
+    const id = ids.get(slug)?.id;
+    const section = id ? `:is(${byTitle}, [data-sidebar-section-id="${id}"])` : byTitle;
     const head = `${section} > [data-sidebar="group-label"]`;
     return [
       ...(accent ? [`${section} { ${ACCENT_VAR}: ${c}; }`] : []),

@@ -4,7 +4,7 @@
 // Plain inline styles: the sidebar is outside the app's [data-orch] scope, so the app's CSS doesn't reach it.
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { experimental_useRpcQuery } from "@get-bb/plugin-sdk/app";
-import type { ExperimentalThreadRowMetadataProps } from "@get-bb/plugin-sdk/app";
+import type { ExperimentalThreadRowMetadataDataInput, ExperimentalThreadRowMetadataProps } from "@get-bb/plugin-sdk/app";
 import { rpcContract, type Agents } from "../contract.ts";
 import { touches } from "../change-notice.ts";
 import { rowIconCss } from "./faces.ts";
@@ -16,7 +16,7 @@ type Agent = Agents[number];
 export type RowData = Map<string, Agent>;
 
 /** One agents query for the whole sidebar, refreshed when the orchestrator changes. */
-export function useRowData(): RowData {
+export function useRowData({ threads }: ExperimentalThreadRowMetadataDataInput): RowData {
   const q = experimental_useRpcQuery({ contract: rpcContract, method: "agents", input: null });
   const refetch = q.refetch;
   // the agents read asks bb about every agent's thread: at most one refresh per 15 s however busy the orchestrator is
@@ -32,7 +32,10 @@ export function useRowData(): RowData {
     }, [refetch]),
   );
   const map = useMemo(() => new Map((q.data ?? []).map((a) => [a.threadId, a])), [q.data]);
-  useRowIcons(map);
+  // each thread's bb section, so a project's section is coloured even when the owner named it by hand
+  const sectionKey = threads.map((t) => `${t.id}:${t.sectionId ?? ""}`).join(",");
+  const sections = useMemo(() => new Map(threads.map((t) => [t.id, t.sectionId])), [sectionKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useRowIcons(map, sections);
   return map;
 }
 
@@ -40,15 +43,15 @@ export function useRowData(): RowData {
  * Requested 2026-11-13: "move the sprites to the claude icons". One stylesheet swaps each role agent's row icon for its
  * picture (faces.ts rowIconCss: its Pokémon, or with a personas pack its person, or the pair), and colours the sections.
  */
-function useRowIcons(map: RowData): void {
+function useRowIcons(map: RowData, sections: ReadonlyMap<string, string | null>): void {
   useEffect(() => {
     const id = "orch-row-icons";
     const el = (document.getElementById(id) as HTMLStyleElement | null) ?? Object.assign(document.createElement("style"), { id });
     if (!el.isConnected) document.head.appendChild(el);
     el.textContent = rowIconCss(map.values())
-      .concat(sectionCss(map.values()))
+      .concat(sectionCss(map.values(), (id) => sections.get(id)))
       .join("\n");
-  }, [map]);
+  }, [map, sections]);
   useEffect(() => () => document.getElementById("orch-row-icons")?.remove(), []);
 }
 
