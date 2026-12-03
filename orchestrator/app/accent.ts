@@ -28,8 +28,16 @@ export function accentText(monType: string | null | undefined, otherwise?: strin
 }
 
 /**
+ * 2026-12-03: "the transparency is too great, you can't see a significant difference; make the colour slightly
+ * brighter". The header is the colour lifted 25% toward white at 40% (was the plain colour at 14%); the title text is the
+ * colour lifted 10%, so it stays readable on the stronger tint.
+ */
+export const headerTint = (c: string): string => `color-mix(in oklab, ${c}, white 25%)`;
+export const headerText = (c: string): string => `color-mix(in oklab, ${c}, white 10%)`;
+
+/**
  * Requested 2026-11-13: section titles colour-coded "like a bar". Each project's section header (found by its title,
- * sectionTitle) gets a background tinted in the project's colour and bold text in that colour (the left bar was dropped).
+ * sectionTitle) gets a background tinted in the project's colour (see headerTint) and bold text in that colour (the left bar was dropped).
  * With the pokemon setting on (2026-11-16) the colour is the project accent (its type's), also set as the
  * accent token on the section; with it off, exactly the hashed colour as before.
  *
@@ -59,8 +67,8 @@ export function sectionCss(
     const head = `${section} > [data-sidebar="group-label"]`;
     return [
       ...(accent ? [`${section} { ${ACCENT_VAR}: ${c}; }`] : []),
-      `${head} { background: color-mix(in srgb, ${c} 14%, var(--sidebar, var(--background))) !important; border-radius: 6px; margin: 6px 0 2px; }`,
-      `${head} span[title] { color: ${c}; font-weight: 650; letter-spacing: .01em; }`,
+      `${head} { background: color-mix(in srgb, ${headerTint(c)} 40%, var(--sidebar, var(--background))) !important; border-radius: 6px; margin: 6px 0 2px; }`,
+      `${head} span[title] { color: ${headerText(c)}; font-weight: 650; letter-spacing: .01em; }`,
     ];
   });
 }

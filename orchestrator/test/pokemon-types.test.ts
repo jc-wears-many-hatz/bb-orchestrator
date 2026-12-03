@@ -246,15 +246,15 @@ test("with the pokemon setting off no project gets an accent colour, and the sid
   assert.equal(accentVars(null), undefined);
   assert.equal(accentText(null, "inherit"), "inherit");
   assert.equal(accentTone(undefined), null);
-  // the 2026-11-13 sidebar code, verbatim: the off output must be byte for byte the same
+  // the 2026-11-13 sidebar code with the 2026-12-03 stronger tint: the off output must match it byte for byte
   const old = (slugs: (string | null)[]) =>
     [...new Set<string | null>([null, ...slugs])].flatMap((slug) => {
       const title = sectionTitle(slug).replace(/["\\]/g, "");
       const c = css(projectTone(slug));
       const head = `[data-sidebar-section-id]:has(> [data-sidebar="group-label"] span[title="${title}"]) > [data-sidebar="group-label"]`;
       return [
-        `${head} { background: color-mix(in srgb, ${c} 14%, var(--sidebar, var(--background))) !important; border-radius: 6px; margin: 6px 0 2px; }`,
-        `${head} span[title] { color: ${c}; font-weight: 650; letter-spacing: .01em; }`,
+        `${head} { background: color-mix(in srgb, color-mix(in oklab, ${c}, white 25%) 40%, var(--sidebar, var(--background))) !important; border-radius: 6px; margin: 6px 0 2px; }`,
+        `${head} span[title] { color: color-mix(in oklab, ${c}, white 10%); font-weight: 650; letter-spacing: .01em; }`,
       ];
     });
   const agents = e.agents().map((a) => ({ project: a.project, monType: e.accentType(a.project) }));
