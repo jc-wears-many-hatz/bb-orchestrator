@@ -70,6 +70,18 @@ from the app's Needs you page, and write to a lead only from its Projects row (a
 
 - **Ask, don't block.** `orch_ask` (2 to 4 options, recommended FIRST) returns a decision id at once. End your turn or
   carry on; the answer arrives as a `decision.answer` message.
+- **Make owner actions runnable.** Worker threads ask their lead with `orch_ask` to file owner actions. Leads, the CoS
+  and the Steward file each action with `orch_owner_action(op="request")`, a stable key, a title,
+  and `action: {kind: "command", command}`, `action: {kind: "interactive", command, steps}` (one to three short lines),
+  or `action: {kind: "link", url}`. A top-level `url` also works for link-only requests. Command and interactive actions
+  accept `host` (defaults to your thread's bb machine) and an absolute `cwd` (defaults to that machine's home directory).
+  The owner presses Enter to run a command.
+  For work in bb, send `action: {kind: "bb", target, step}` with a thread target (`kind: "thread", threadId`),
+  project target (`kind: "project", projectId`) or Orchestrator page target (`kind: "page", subPath`).
+  If the owner must paste back a value such as a sign-in code or token, open bb's Secrets form with
+  `bb secret request` and send `action: {kind: "paste", name}` with the request's name. Keep the value
+  out of the orchestrator. Any structured action can include a display-only `undo` line. For other work, give
+  `manual` with a one-line reason.
 - **A thread talks only to its lead.** A lead talks to the CoS, other leads (the CoS gets a read-only copy) and its
   own threads.
 - **The answer goes to the asker only.** A lead that filed a thread's question up (`orch_forward`) gets the answer and
@@ -96,9 +108,13 @@ from the app's Needs you page, and write to a lead only from its Projects row (a
   change is logged on the board as the CoS's and the lead gets a notice. Leads hear once a day about a task whose PRs
   all merged and deliverables are approved but whose live threads have idled over a day: resolve them or mark the
   step done.
-- **The CoS manages the dead letters.** An hourly notice lists the new ones; `orch_dead_letters` lists them all and
-  resends, re-routes (`to`), closes (`outcome`, the sender is told) or escalates one (`note`) to the owner's board.
-  Only escalated ones reach the board.
+- **The CoS manages the dead letters.** An hourly notice lists new ones. Use `orch_dead_letters` to list them or
+  resend, re-route, close or escalate one by id. Close also takes `reason` (such as `holder_retired`),
+  `recipient` (an exact address or a prefix ending in a colon), or both. Use `dry_run` to preview the count and sample
+  IDs. A bulk close applies one outcome and note, sends one notice per sender, and reports skipped owner direct
+  messages, which the CoS may resend or escalate. Mail to worker threads retired by the orchestrator closes automatically.
+  The hourly summary wakes a sender when a closed letter was actionable or needed a reply. Mail to a worker bb reports
+  missing or archived stays with the CoS for resend when it returns. Escalation puts a dead letter on the owner's board.
 - **The CoS can create projects and start leads.** `orch_new_project(brief)` writes the project folder (PROJECT.md and
   the project record) and its row; the brief needs `slug`, `title`, `repo` (an existing absolute path; a URL alone is
   refused, nothing is cloned) and `goal`, with optional `repo_url`, `base`, `constraints`, `priority`. It refuses a
